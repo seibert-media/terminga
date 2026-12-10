@@ -3,8 +3,8 @@ Release history for terminga
 next
   [Changed]
   - Terminga now sets the window title
-  - Refreshes now happen in the background. Scroll position is preserved
-    during refreshes.
+  - Refreshes now happen in the background. Scroll position and selections
+    are preserved during refreshes.
 
 v18  2026-01-28
   [LICENSING]

@@ -643,9 +643,6 @@ def interact(win, icinga, config):
             fetching = False
             if icinga_items is None:
                 selected = set()
-            else:
-                # Keep selections, but drop items that no longer exist.
-                selected &= set(icinga_items['hosts'] + icinga_items['services'])
             last_refresh = datetime.now()
             refresh_delta = timedelta(seconds=0)
             filter_dirty = True
@@ -678,6 +675,10 @@ def interact(win, icinga, config):
                 current_item,
                 to_display,
             )
+            # Only keep selections that are still visible. Taking the
+            # items from to_display also replaces stale ones with their
+            # refreshed versions.
+            selected = {item for item in to_display if item in selected}
             scroll_dirty = True
             filter_dirty = False
 
@@ -839,6 +840,7 @@ def interact(win, icinga, config):
                     icinga.set_ack(items_for_action, comment, end_time)
                 else:
                     icinga.set_ack_for_host(items_for_action, icinga_items, comment, end_time)
+                selected = set()
                 force_refresh = True
         if char in ['d', 'D']:
             response = query_duration_comment(
@@ -856,11 +858,13 @@ def interact(win, icinga, config):
                     icinga.set_downtime(items_for_action, comment, start_time, end_time)
                 else:
                     icinga.set_downtime_for_host(items_for_action, comment, start_time, end_time)
+                selected = set()
                 force_refresh = True
         if char in ['n']:
             status(win, 'Queueing checks ...')
             win.refresh()
             icinga.queue_check(items_for_action)
+            selected = set()
             force_refresh = True
         if char in ['e']:
             children.extend(run_external_tool(items_for_action, config['external_tool']))
