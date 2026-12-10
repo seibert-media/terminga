@@ -13,7 +13,7 @@ from os import execv, fdopen, remove, close
 from os.path import expanduser
 from shlex import split
 from subprocess import Popen, check_output
-from sys import argv
+from sys import argv, stdout
 from tempfile import mkstemp
 from textwrap import wrap
 from time import sleep
@@ -70,6 +70,34 @@ def title(win, msg):
 def status(win, msg):
     height, width = win.getmaxyx()
     addstr(win, height - 1, 0, line(msg, width), curses.color_pair(COLORS['bar']))
+
+
+def set_window_title(msg):
+    stdout.write(f'\033]0;{msg}\007')
+    stdout.flush()
+
+
+def push_window_title():
+    stdout.write('\033[22;0t')
+    stdout.flush()
+
+
+def pop_window_title():
+    stdout.write('\033[23;0t')
+    stdout.flush()
+
+
+def window_title_for(items):
+    parts = []
+    for state in ['critical', 'warning', 'unknown']:
+        count = sum(1 for item in items if item.state == STATES[state])
+        if count > 0:
+            parts.append(f'{count} {state}')
+
+    if parts:
+        return 'terminga: ' + ', '.join(parts)
+    else:
+        return 'terminga'
 
 
 def color_for_state(state):
@@ -570,6 +598,7 @@ def interact(win, icinga, config):
     bottompad = starty = 1
     detailed_output_offset = 0
     to_display = []
+    last_window_title = None
 
     title(win, HELP)
     status(win, '')
@@ -647,6 +676,14 @@ def interact(win, icinga, config):
 
             scroll_dirty = False
             force_jump_to_top = False
+
+        if icinga_items is None:
+            window_title = 'terminga: NO CONNECTION'
+        else:
+            window_title = window_title_for(to_display)
+        if window_title != last_window_title:
+            set_window_title(window_title)
+            last_window_title = window_title
 
         win.erase()
         title(win, HELP)
@@ -891,12 +928,16 @@ if __name__ == '__main__':
     config.setdefault('show_detailed_output_on_startup', True)
     config.setdefault('size_of_item_area', 10)
 
+    push_window_title()
     try:
-        curses.wrapper(
-            interact,
-            icinga,
-            config,
-        )
+        try:
+            curses.wrapper(
+                interact,
+                icinga,
+                config,
+            )
+        finally:
+            pop_window_title()
         exit(0)
     except Exception:
         print('It appears we had a whoopsie. Please report this.')

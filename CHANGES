@@ -1,5 +1,9 @@
 Release history for terminga
 
+next
+  [Changed]
+  - Terminga now sets the window title
+
 v18  2026-01-28
   [LICENSING]
   - This project has been relicensed under "GPLv3 or later".
